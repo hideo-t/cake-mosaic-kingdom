@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cake Mosaic Kingdom</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(90deg, #ff6b9d, #c44569);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-area {
+            margin-top: 80px;
+            padding: 20px;
+            height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .stat-item {
+            flex: 1;
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #c44569;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .puzzle-board {
+            flex: 1;
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .target-cake {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(45deg, #ffeef8, #fff0f5);
+            border: 3px dashed #ff6b9d;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .target-cake img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .target-placeholder {
+            font-size: 18px;
+            color: #ff6b9d;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            flex: 1;
+            background: #faf0e6;
+            padding: 10px;
+            border-radius: 15px;
+            border: 2px solid #ff9a9e;
+        }
+
+        .piece {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+            border: 2px solid transparent;
+        }
+
+        .piece:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .piece.selected {
+            border-color: #ff1744;
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+        .piece.matching {
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        .piece img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .piece-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            color: white;
+        }
+
+        .bottom-ui {
+            display: flex;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #ff6b9d;
+            border-radius: 50%;
+            animation: float 2s ease-out forwards;
+        }
+
+        .combo-text {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff1744;
+            animation: comboFade 1s ease-out forwards;
+            z-index: 200;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .cake-complete {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .cake-complete img {
+            max-width: 80%;
+            max-height: 60%;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(255,255,255,0.3);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes float {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-100px) scale(0.5); }
+        }
+
+        @keyframes comboFade {
+            0% { opacity: 1; transform: scale(1.2) translateY(0); }
+            100% { opacity: 0; transform: scale(1) translateY(-50px); }
+        }
+
+        .rarity-n { border: 2px solid #ddd; }
+        .rarity-r { border: 2px solid #4dabf7; box-shadow: 0 0 10px rgba(77, 171, 247, 0.3); }
+        .rarity-sr { border: 2px solid #9775fa; box-shadow: 0 0 15px rgba(151, 117, 250, 0.4); }
+        .rarity-ssr { border: 2px solid #ffd43b; box-shadow: 0 0 20px rgba(255, 212, 59, 0.5); }
+        .rarity-ur { border: 2px solid #ff6b9d; box-shadow: 0 0 25px rgba(255, 107, 157, 0.6); }
+
+        .empty {
+            background: rgba(255,255,255,0.5);
+            border: 2px dashed #ccc;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b9d, #c44569);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title">🎂 Cake Mosaic Kingdom</div>
+        </div>
+
+        <div class="game-area">
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">スコア</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="level">1</div>
+                    <div class="stat-label">レベル</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="combo">0</div>
+                    <div class="stat-label">コンボ</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="moves">30</div>
+                    <div class="stat-label">手数</div>
+                </div>
+            </div>
+
+            <div class="puzzle-board">
+                <div class="target-cake" id="targetCake">
+                    <div class="target-placeholder">
+                        <div>🎂</div>
+                        <div>目標ケーキ</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid" id="gameGrid"></div>
+                <div class="particles" id="particles"></div>
+            </div>
+
+            <div class="bottom-ui">
+                <button class="btn btn-secondary" onclick="shufflePieces()">🔄 シャッフル</button>
+                <button class="btn btn-primary" onclick="newGame()">🎮 新ゲーム</button>
+            </div>
+        </div>
+
+        <div class="cake-complete" id="cakeComplete">
+            <h2>🎉 ケーキ完成！ 🎉</h2>
+            <img id="completedCakeImage" src="" alt="完成したケーキ">
+            <p>おめでとうございます！美しいケーキが完成しました！</p>
+            <button class="btn btn-primary" onclick="nextLevel()">次のレベルへ</button>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2>🎮 ゲームオーバー</h2>
+            <p>手数が足りませんでした...</p>
+            <div>
+                <p>スコア: <span id="finalScore">0</span></p>
+                <p>レベル: <span id="finalLevel">1</span></p>
+            </div>
+            <button class="btn btn-primary" onclick="restartGame()">もう一度プレイ</button>
+        </div>
+    </div>
+
+    <script>
+        // ゲーム状態
+        let gameState = {
+            score: 0,
+            level: 1,
+            combo: 0,
+            moves: 30,
+            grid: [],
+            selectedPiece: null,
+            targetCake: null,
+            matchedPieces: 0,
+            totalPieces: 16
+        };
+
+        // ケーキピースタイプ定義（16種類）
+        const cakeTypes = [
+            { id: 'strawberry', emoji: '🍓', color: '#ff6b9d', name: 'ストロベリー', rarity: 'N' },
+            { id: 'chocolate', emoji: '🍫', color: '#8b4513', name: 'チョコレート', rarity: 'N' },
+            { id: 'vanilla', emoji: '🍦', color: '#fff8dc', name: 'バニラ', rarity: 'N' },
+            { id: 'blueberry', emoji: '🫐', color: '#4169e1', name: 'ブルーベリー', rarity: 'N' },
+            { id: 'lemon', emoji: '🍋', color: '#ffff00', name: 'レモン', rarity: 'R' },
+            { id: 'matcha', emoji: '🍃', color: '#228b22', name: '抹茶', rarity: 'R' },
+            { id: 'cherry', emoji: '🍒', color: '#dc143c', name: 'チェリー', rarity: 'R' },
+            { id: 'orange', emoji: '🍊', color: '#ff8c00', name: 'オレンジ', rarity: 'R' },
+            { id: 'grape', emoji: '🍇', color: '#9370db', name: 'グレープ', rarity: 'SR' },
+            { id: 'peach', emoji: '🍑', color: '#ffb6c1', name: 'ピーチ', rarity: 'SR' },
+            { id: 'mint', emoji: '🌿', color: '#00ff7f', name: 'ミント', rarity: 'SR' },
+            { id: 'lavender', emoji: '💜', color: '#e6e6fa', name: 'ラベンダー', rarity: 'SR' },
+            { id: 'gold', emoji: '👑', color: '#ffd700', name: 'ゴールド', rarity: 'SSR' },
+            { id: 'rainbow', emoji: '🌈', color: 'linear-gradient(45deg, #ff0000, #00ff00, #0000ff)', name: 'レインボー', rarity: 'SSR' },
+            { id: 'diamond', emoji: '💎', color: '#b9f2ff', name: 'ダイヤモンド', rarity: 'UR' },
+            { id: 'unicorn', emoji: '🦄', color: 'linear-gradient(45deg, #ff69b4, #87ceeb)', name: 'ユニコーン', rarity: 'UR' }
+        ];
+
+        // レアリティ重み
+        const rarityWeights = {
+            'N': 50,
+            'R': 30,
+            'SR': 15,
+            'SSR': 4,
+            'UR': 1
+        };
+
+        // ターゲットケーキデータ
+        const targetCakes = [
+            {
+                level: 1,
+                name: 'いちごショートケーキ',
+                image: 'assets/illustrations/cakes/strawberry_shortcake.png',
+                requiredPieces: ['strawberry', 'vanilla', 'strawberry', 'vanilla']
+            },
+            {
+                level: 2,
+                name: 'チョコレートケーキ',
+                image: 'assets/illustrations/cakes/chocolate_cake.png',
+                requiredPieces: ['chocolate', 'chocolate', 'vanilla', 'cherry']
+            },
+            {
+                level: 3,
+                name: 'フルーツタルト',
+                image: 'assets/illustrations/cakes/fruit_tart.png',
+                requiredPieces: ['strawberry', 'blueberry', 'lemon', 'peach']
+            },
+            {
+                level: 4,
+                name: 'レインボーケーキ',
+                image: 'assets/illustrations/cakes/rainbow_cake.png',
+                requiredPieces: ['rainbow', 'strawberry', 'lemon', 'grape']
+            },
+            {
+                level: 5,
+                name: 'ユニコーンケーキ',
+                image: 'assets/illustrations/cakes/unicorn_cake.png',
+                requiredPieces: ['unicorn', 'rainbow', 'diamond', 'gold']
+            }
+        ];
+
+        // 初期化
+        function initGame() {
+            createGrid();
+            setTargetCake();
+            updateUI();
+        }
+
+        // グリッド作成
+        function createGrid() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+            gameState.grid = [];
+
+            for (let i = 0; i < 16; i++) {
+                const piece = createRandomPiece();
+                gameState.grid.push(piece);
+                
+                const pieceElement = document.createElement('div');
+                pieceElement.className = `piece rarity-${piece.rarity.toLowerCase()}`;
+                pieceElement.onclick = () => selectPiece(i);
+                
+                const img = document.createElement('img');
+                img.src = `assets/illustrations/pieces/${piece.id}_piece.png`;
+                img.alt = piece.name;
+                img.onerror = function() {
+                    this.style.display = 'none';
+                    const content = document.createElement('div');
+                    content.className = 'piece-content';
+                    content.style.background = piece.color;
+                    content.textContent = piece.emoji;
+                    pieceElement.appendChild(content);
+                };
+                
+                pieceElement.appendChild(img);
+                grid.appendChild(pieceElement);
+            }
+        }
+
+        // ランダムピース生成
+        function createRandomPiece() {
+            const totalWeight = Object.values(rarityWeights).reduce((sum, weight) => sum + weight, 0);
+            let random = Math.random() * totalWeight;
+            
+            for (const [rarity, weight] of Object.entries(rarityWeights)) {
+                random -= weight;
+                if (random <= 0) {
+                    const typesOfRarity = cakeTypes.filter(type => type.rarity === rarity);
+                    return typesOfRarity[Math.floor(Math.random() * typesOfRarity.length)];
+                }
+            }
+            
+            return cakeTypes[0]; // フォールバック
+        }
+
+        // ターゲットケーキ設定
+        function setTargetCake() {
+            const targetData = targetCakes.find(cake => cake.level === gameState.level) || targetCakes[0];
+            gameState.targetCake = targetData;
+            
+            const targetElement = document.getElementById('targetCake');
+            const img = document.createElement('img');
+            img.src = targetData.image;
+            img.alt = targetData.name;
+            img.onerror = function() {
+                targetElement.innerHTML = `
+                    <div class="target-placeholder">
+                        <div style="font-size: 48px;">🎂</div>
+                        <div>${targetData.name}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+                `;
+            };
+            
+            targetElement.innerHTML = '';
+            targetElement.appendChild(img);
+            
+            gameState.matchedPieces = 0;
+            updateProgress();
+        }
+
+        // ピース選択
+        function selectPiece(index) {
+            if (gameState.moves <= 0) return;
+            
+            const pieces = document.querySelectorAll('.piece');
+            
+            if (gameState.selectedPiece === null) {
+                gameState.selectedPiece = index;
+                pieces[index].classList.add('selected');
+            } else if (gameState.selectedPiece === index) {
+                pieces[index].classList.remove('selected');
+                gameState.selectedPiece = null;
+            } else {
+                pieces[gameState.selectedPiece].classList.remove('selected');
+                
+                if (isAdjacent(gameState.selectedPiece, index)) {
+                    swapPieces(gameState.selectedPiece, index);
+                    gameState.moves--;
+                    checkMatches();
+                    updateUI();
+                }
+                
+                gameState.selectedPiece = null;
+            }
+        }
+
+        // 隣接チェック
+        function isAdjacent(index1, index2) {
+            const row1 = Math.floor(index1 / 4);
+            const col1 = index1 % 4;
+            const row2 = Math.floor(index2 / 4);
+            const col2 = index2 % 4;
+            
+            return (Math.abs(row1 - row2) === 1 && col1 === col2) || 
+                   (Math.abs(col1 - col2) === 1 && row1 === row2);
+        }
+
+        // ピース交換
+        function swapPieces(index1, index2) {
+            const temp = gameState.grid[index1];
+            gameState.grid[index1] = gameState.grid[index2];
+            gameState.grid[index2] = temp;
+            
+            updateGridDisplay();
+        }
+
+        // グリッド表示更新
+        function updateGridDisplay() {
+            const pieces = document.querySelectorAll('.piece');
+            
+            gameState.grid.forEach((piece, index) => {
+                const pieceElement = pieces[index];
+                pieceElement.className = `piece rarity-${piece.rarity.toLowerCase()}`;
+                
+                const img = pieceElement.querySelector('img');
+                if (img) {
+                    img.src = `assets/illustrations/pieces/${piece.id}_piece.png`;
+                    img.alt = piece.name;
+                } else {
+                    const content = pieceElement.querySelector('.piece-content');
+                    if (content) {
+                        content.style.background = piece.color;
+                        content.textContent = piece.emoji;
+                    }
+                }
+            });
+        }
+
+        // マッチチェック
+        function checkMatches() {
+            const matches = [];
+            
+            // 横マッチチェック
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 2; col++) {
+                    const index = row * 4 + col;
+                    if (gameState.grid[index].id === gameState.grid[index + 1].id && 
+                        gameState.grid[index].id === gameState.grid[index + 2].id) {
+                        matches.push([index, index + 1, index + 2]);
+                    }
+                }
+            }
+            
+            // 縦マッチチェック
+            for (let col = 0; col < 4; col++) {
+                for (let row = 0; row < 2; row++) {
+                    const index = row * 4 + col;
+                    if (gameState.grid[index].id === gameState.grid[index + 4].id && 
+                        gameState.grid[index].id === gameState.grid[index + 8].id) {
+                        matches.push([index, index + 4, index + 8]);
+                    }
+                }
+            }
+            
+            if (matches.length > 0) {
+                processMatches(matches);
+            } else {
+                gameState.combo = 0;
+            }
+            
+            checkWinCondition();
+        }
+
+        // マッチ処理
+        function processMatches(matches) {
+            gameState.combo++;
+            
+            matches.forEach(match => {
+                match.forEach(index => {
+                    const pieces = document.querySelectorAll('.piece');
+                    pieces[index].classList.add('matching');
+                    
+                    createParticles(pieces[index]);
+                    
+                    gameState.grid[index] = createRandomPiece();
+                });
+                
+                const baseScore = 100 * match.length;
+                const comboBonus = gameState.combo * 50;
+                const levelBonus = gameState.level * 25;
+                const totalScore = baseScore + comboBonus + levelBonus;
+                
+                gameState.score += totalScore;
+                gameState.matchedPieces += match.length;
+                
+                showComboText(match[1], `+${totalScore}`);
+            });
+            
+            setTimeout(() => {
+                updateGridDisplay();
+                const pieces = document.querySelectorAll('.piece');
+                pieces.forEach(piece => piece.classList.remove('matching'));
+                
+                setTimeout(() => {
+                    checkMatches();
+                }, 300);
+            }, 500);
+        }
+
+        // パーティクル生成
+        function createParticles(element) {
+            const rect = element.getBoundingClientRect();
+            const container = document.getElementById('particles');
+            
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = (rect.left + rect.width / 2) + 'px';
+                particle.style.top = (rect.top + rect.height / 2) + 'px';
+                particle.style.background = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                
+                const angle = (i / 8) * Math.PI * 2;
+                const velocity = 50 + Math.random() * 50;
+                particle.style.setProperty('--dx', Math.cos(angle) * velocity + 'px');
+                particle.style.setProperty('--dy', Math.sin(angle) * velocity + 'px');
+                
+                container.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+
+        // コンボテキスト表示
+        function showComboText(index, text) {
+            const pieces = document.querySelectorAll('.piece');
+            const rect = pieces[index].getBoundingClientRect();
+            const container = document.getElementById('particles');
+            
+            const comboElement = document.createElement('div');
+            comboElement.className = 'combo-text';
+            comboElement.textContent = text;
+            comboElement.style.left = rect.left + rect.width / 2 + 'px';
+            comboElement.style.top = rect.top + 'px';
+            
+            container.appendChild(comboElement);
+            
+            setTimeout(() => comboElement.remove(), 1000);
+        }
+
+        // 勝利条件チェック
+        function checkWinCondition() {
+            updateProgress();
+            
+            if (gameState.matchedPieces >= gameState.totalPieces) {
+                setTimeout(() => {
+                    showCakeComplete();
+                }, 500);
+            } else if (gameState.moves <= 0) {
+                setTimeout(() => {
+                    showGameOver();
+                }, 500);
+            }
+        }
+
+        // プログレス更新
+        function updateProgress() {
+            const progress = Math.min((gameState.matchedPieces / gameState.totalPieces) * 100, 100);
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        // ケーキ完成表示
+        function showCakeComplete() {
+            const modal = document.getElementById('cakeComplete');
+            const img = document.getElementById('completedCakeImage');
+            img.src = gameState.targetCake.image;
+            img.onerror = function() {
+                this.style.display = 'none';
+                const fallback = document.createElement('div');
+                fallback.style.fontSize = '120px';
+                fallback.textContent = '🎂';
+                this.parentNode.insertBefore(fallback, this);
+            };
+            modal.style.display = 'flex';
+        }
+
+        // ゲームオーバー表示
+        function showGameOver() {
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalLevel').textContent = gameState.level;
+            document.getElementById('gameOver').style.display = 'flex';
+        }
+
+        // UI更新
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('combo').textContent = gameState.combo;
+            document.getElementById('moves').textContent = gameState.moves;
+        }
+
+        // 次のレベル
+        function nextLevel() {
+            gameState.level++;
+            gameState.moves = Math.max(25, 35 - gameState.level * 2);
+            gameState.matchedPieces = 0;
+            
+            document.getElementById('cakeComplete').style.display = 'none';
+            setTargetCake();
+            createGrid();
+            updateUI();
+        }
+
+        // ゲーム再開
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            newGame();
+        }
+
+        // 新ゲーム
+        function newGame() {
+            gameState = {
+                score: 0,
+                level: 1,
+                combo: 0,
+                moves: 30,
+                grid: [],
+                selectedPiece: null,
+                targetCake: null,
+                matchedPieces: 0,
+                totalPieces: 16
+            };
+            
+            document.getElementById('cakeComplete').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            
+            initGame();
+        }
+
+        // ピースシャッフル
+        function shufflePieces() {
+            if (gameState.moves <= 1) return;
+            
+            gameState.moves -= 2;
+            
+            for (let i = gameState.grid.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.grid[i], gameState.grid[j]] = [gameState.grid[j], gameState.grid[i]];
+            }
+            
+            updateGridDisplay();
+            updateUI();
+        }
+
+        // タッチイベント対応
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchStartIndex = -1;
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.piece')) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                const pieces = Array.from(document.querySelectorAll('.piece'));
+                touchStartIndex = pieces.indexOf(e.target.closest('.piece'));
+            }
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('touchend', (e) => {
+            if (touchStartIndex >= 0) {
+                const deltaX = e.changedTouches[0].clientX - touchStartX;
+                const deltaY = e.changedTouches[0].clientY - touchStartY;
+                const threshold = 50;
+                
+                if (Math.abs(deltaX) > threshold || Math.abs(deltaY) > threshold) {
+                    let targetIndex = -1;
+                    
+                    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                        if (deltaX > 0 && touchStartIndex % 4 < 3) {
+                            targetIndex = touchStartIndex + 1;
+                        } else if (deltaX < 0 && touchStartIndex % 4 > 0) {
+                            targetIndex = touchStartIndex - 1;
+                        }
+                    } else {
+                        if (deltaY > 0 && touchStartIndex < 12) {
+                            targetIndex = touchStartIndex + 4;
+                        } else if (deltaY < 0 && touchStartIndex > 3) {
+                            targetIndex = touchStartIndex - 4;
+                        }
+                    }
+                    
+                    if (targetIndex >= 0 && targetIndex < 16) {
+                        swapPieces(touchStartIndex, targetIndex);
+                        gameState.moves--;
+                        checkMatches();
+                        updateUI();
+                    }
+                } else {
+                    selectPiece(touchStartIndex);
+                }
+                
+                touchStartIndex = -1;
+            }
+        });
+
+        // ゲーム開始
+        initGame();
+    </script>
+</body>
+</html>
